@@ -7,34 +7,11 @@ import {
   leaveWaitlist,
   type SignupResult,
 } from "@/lib/basket";
+import { signupFeedback, type SignupAction } from "@/lib/signup-feedback";
 
-/** Messages d'erreur explicites plutôt qu'un message fourre-tout. */
-function reportFailure(result: SignupResult): boolean {
-  switch (result.status) {
-    case "full":
-      toast.error("Session complète : rejoins la liste d'attente.");
-      return true;
-    case "cancelled":
-      toast.error("Cette session a été annulée.");
-      return true;
-    case "email_unconfirmed":
-      toast.error("Confirme ton adresse email pour t'inscrire.");
-      return true;
-    case "forbidden":
-      toast.error("Tu n'es plus membre du club de cette session.");
-      return true;
-    case "not_found":
-      toast.error("Cette session n'existe plus.");
-      return true;
-    case "unauthenticated":
-      toast.error("Reconnecte-toi pour t'inscrire.");
-      return true;
-    case "already_signed_up":
-      toast.error("Tu es déjà inscrit à cette session.");
-      return true;
-    default:
-      return false;
-  }
+function report(action: SignupAction, result: SignupResult) {
+  const { tone, message } = signupFeedback(action, result);
+  toast[tone](message);
 }
 
 function reportUnknown(error: unknown) {
@@ -54,12 +31,7 @@ export function useSignupToggle(userId: string | undefined) {
     onSuccess: (result, variables) => {
       queryClient.invalidateQueries({ queryKey: ["sessions"] });
       queryClient.invalidateQueries({ queryKey: ["session"] });
-      if (reportFailure(result)) return;
-      if (result.status === "waitlisted") {
-        toast.success(`Session complète : tu es ${result.position ?? 1}e sur la liste d'attente.`);
-        return;
-      }
-      toast.success(variables.joined ? "Tu n'es plus inscrit." : "Inscription confirmée !");
+      report(variables.joined ? "leave" : "join", result);
     },
     onError: reportUnknown,
   });
@@ -77,16 +49,7 @@ export function useWaitlistToggle(userId: string | undefined) {
     onSuccess: (result, variables) => {
       queryClient.invalidateQueries({ queryKey: ["sessions"] });
       queryClient.invalidateQueries({ queryKey: ["session"] });
-      if (reportFailure(result)) return;
-      if (result.status === "joined") {
-        toast.success("Une place s'est libérée : tu es inscrit !");
-        return;
-      }
-      toast.success(
-        variables.waiting
-          ? "Tu as quitté la liste d'attente."
-          : "Tu es sur la liste d'attente : une place libérée est pour toi.",
-      );
+      report(variables.waiting ? "leave_waitlist" : "join_waitlist", result);
     },
     onError: reportUnknown,
   });

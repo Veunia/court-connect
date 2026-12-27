@@ -27,10 +27,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useNow } from "@/hooks/useNow";
 import { useRealtimeSessions } from "@/hooks/useRealtimeSessions";
 import { useSignupToggle, useWaitlistToggle } from "@/hooks/useSignupToggle";
 import { COURT_LABEL } from "@/lib/affluence";
 import { CATEGORY_LABEL, cancelSession, fetchSession } from "@/lib/basket";
+import { isSessionFinished } from "@/lib/session-time";
 import { firstName, formatLongDate, formatRange } from "@/lib/fr";
 
 export const Route = createFileRoute("/_authenticated/session/$id/")({
@@ -54,6 +56,7 @@ function SessionDetailPage() {
   const { user } = useCurrentUser();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const now = useNow();
   useRealtimeSessions();
 
   const { data: session, isLoading } = useQuery({
@@ -88,6 +91,7 @@ function SessionDetailPage() {
   const full = session.count >= session.max_players;
   const isOrganizer = session.organizer_id === user?.id;
   const cancelled = session.status === "annulee";
+  const finished = isSessionFinished(session, now);
   const shareUrl =
     typeof window === "undefined" ? "" : `${window.location.origin}/session/${session.id}`;
 
@@ -188,6 +192,10 @@ function SessionDetailPage() {
         {cancelled ? (
           <p className="text-sm text-muted-foreground">
             Cette session est annulée, les inscriptions sont fermées.
+          </p>
+        ) : finished && !joined ? (
+          <p className="text-sm text-muted-foreground">
+            Cette session est terminée, les inscriptions sont fermées.
           </p>
         ) : full && !joined ? (
           <div className="space-y-2">
