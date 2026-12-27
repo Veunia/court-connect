@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useActiveSpace } from "@/hooks/useActiveSpace";
 import { joinSpaceByCode } from "@/lib/spaces";
+import { errorMessage } from "@/lib/validation";
 
 export const Route = createFileRoute("/_authenticated/rejoindre")({
   validateSearch: (search: Record<string, unknown>): { code?: string } =>
@@ -48,10 +49,8 @@ function JoinSpacePage() {
       toast.success(`Bienvenue dans ${space.name} !`);
       navigate({ to: "/" });
     },
-    onError: (error: unknown) => {
-      const message = error instanceof Error ? error.message : "";
-      toast.error(message.includes("actif") ? "Ce code n'est plus actif." : "Code invalide.");
-    },
+    onError: (error: unknown) =>
+      toast.error(errorMessage(error, "Impossible de rejoindre l'espace pour le moment.")),
   });
 
   return (

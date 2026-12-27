@@ -56,3 +56,15 @@ THEME=dark ROUTES="/auth" bun scripts/screenshot.mjs
 ```
 
 Les images sont écrites dans `./.screenshots/` (ignoré par git).
+
+## Tests end-to-end
+
+Les tests se connectent avec un compte de test. Ses identifiants viennent
+uniquement de variables d'environnement ; ne les écris jamais dans le dépôt,
+qui est public.
+
+```bash
+export E2E_EMAIL="…"
+export E2E_PASSWORD="…"
+bun run test:e2e
+```
