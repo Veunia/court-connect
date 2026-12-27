@@ -1,6 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Profile } from "./basket";
-import { emailSchema, inviteCodeSchema, spaceInputSchema, uuidSchema, validate } from "./validation";
+import {
+  emailSchema,
+  inviteCodeSchema,
+  spaceInputSchema,
+  uuidSchema,
+  validate,
+  ValidationError,
+} from "./validation";
 
 export type SpaceRole = "admin" | "member";
 
@@ -54,11 +61,24 @@ export async function createSpace(name: string, description: string): Promise<Sp
   return data as unknown as Space;
 }
 
+/** Refus renvoyés par `join_space_by_code_safe`, avec le message affiché au joueur. */
+const JOIN_REFUSALS: Record<string, string> = {
+  invalid_code: "Code invalide ou désactivé.",
+  rate_limited: "Trop de codes erronés. Réessaie dans quelques minutes.",
+  email_unconfirmed: "Confirme ton email avant de rejoindre un espace.",
+  unauthenticated: "Connecte-toi pour rejoindre un espace.",
+};
+
+/** Rejoint un espace ; la base bloque après 5 codes erronés en 10 minutes. */
 export async function joinSpaceByCode(code: string): Promise<Space> {
   const clean = validate(inviteCodeSchema, code);
-  const { data, error } = await supabase.rpc("join_space_by_code", { _code: clean });
+  const { data, error } = await supabase.rpc("join_space_by_code_safe", { _code: clean });
   if (error) throw error;
-  return data as unknown as Space;
+  const result = data as unknown as { status: string; space?: Space } | null;
+  if (result?.status === "joined" && result.space) return result.space;
+  const refusal = result ? JOIN_REFUSALS[result.status] : undefined;
+  if (refusal) throw new ValidationError(refusal);
+  throw new Error(`Réponse inattendue de join_space_by_code_safe : ${result?.status ?? "vide"}`);
 }
 
 /** Convertit les invitations email en attente en adhésions (à la connexion). */

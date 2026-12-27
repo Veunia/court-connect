@@ -1,8 +1,16 @@
 import { expect, type Page } from "@playwright/test";
 
-/** Identifiants de test : jamais en dur, repli sur le compte de démo. */
-export const TEST_EMAIL = process.env["E2E_EMAIL"] ?? "fred@basket.app";
-export const TEST_PASSWORD = process.env["E2E_PASSWORD"] ?? "basket2026";
+function requiredEnv(name: "E2E_EMAIL" | "E2E_PASSWORD"): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Variable d'environnement ${name} manquante : voir RUNNING.md (tests e2e).`);
+  }
+  return value;
+}
+
+/** Identifiants de test : jamais en dur, aucun repli (le dépôt est public). */
+export const TEST_EMAIL = requiredEnv("E2E_EMAIL");
+export const TEST_PASSWORD = requiredEnv("E2E_PASSWORD");
 
 /** Connexion par email / mot de passe, puis attente de l'accueil. */
 export async function signIn(page: Page, email = TEST_EMAIL, password = TEST_PASSWORD) {
