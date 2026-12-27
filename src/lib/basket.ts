@@ -99,7 +99,8 @@ async function enrich(sessions: SessionRow[]): Promise<SessionWithPlayers[]> {
   ]);
 
   return sessions.map((session) => {
-    const players = (signupBySession.get(session.id) ?? [])
+    const sessionSignups = signupBySession.get(session.id) ?? [];
+    const players = sessionSignups
       .map((r) => profiles.get(r.user_id))
       .filter((p): p is Profile => Boolean(p));
     const waitlist = (waitlistBySession.get(session.id) ?? [])
@@ -111,7 +112,9 @@ async function enrich(sessions: SessionRow[]): Promise<SessionWithPlayers[]> {
       organizer: profiles.get(session.organizer_id) ?? null,
       players,
       waitlist,
-      count: players.length,
+      // Toutes les places prises, même si le profil du joueur n'est pas visible :
+      // c'est ce que la base compte pour décider si la session est complète.
+      count: sessionSignups.length,
     };
   });
 }
