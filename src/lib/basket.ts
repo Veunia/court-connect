@@ -152,9 +152,11 @@ export type SignupStatus =
   | "forbidden"
   | "email_unconfirmed"
   | "unauthenticated"
-  | "already_signed_up";
+  | "already_signed_up"
+  | "finished";
 
-export type SignupResult = { status: SignupStatus; count?: number; position?: number };
+/** `null` si la base ne renvoie rien : ce n'est pas une réussite. */
+export type SignupResult = { status: SignupStatus; count?: number; position?: number } | null;
 
 async function callSignupRpc(
   fn: "join_session" | "leave_session" | "join_waitlist" | "leave_waitlist",
@@ -170,7 +172,7 @@ async function callSignupRpc(
     });
     throw error;
   }
-  return (data ?? { status: "joined" }) as unknown as SignupResult;
+  return data as unknown as SignupResult;
 }
 
 export const joinSession = (sessionId: string) => callSignupRpc("join_session", sessionId);

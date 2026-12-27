@@ -9,9 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentUser, useProfile } from "@/hooks/useCurrentUser";
 import { useActiveSpace } from "@/hooks/useActiveSpace";
+import { useNow } from "@/hooks/useNow";
 import { useRealtimeSessions } from "@/hooks/useRealtimeSessions";
 import { useSignupToggle, useWaitlistToggle } from "@/hooks/useSignupToggle";
 import { CATEGORY_LABEL, fetchUpcomingSessions, type Category } from "@/lib/basket";
+import { isSessionFinished } from "@/lib/session-time";
 import { cn } from "@/lib/utils";
 
 const CATEGORIES: Category[] = ["interieur", "exterieur", "tournoi"];
@@ -55,6 +57,7 @@ function SessionsPage() {
   const [category, setCategory] = useState<Category>("interieur");
   const [sortKey, setSortKey] = useState<SortKey>("date");
   const [sortAsc, setSortAsc] = useState(true);
+  const now = useNow();
   useRealtimeSessions();
 
   const { data: sessions, isLoading } = useQuery({
@@ -65,7 +68,10 @@ function SessionsPage() {
 
   const toggle = useSignupToggle(user?.id);
   const waitToggle = useWaitlistToggle(user?.id);
-  const inCategory = (sessions ?? []).filter((session) => session.category === category);
+  // La requête filtre par jour : on retire aussi les sessions terminées plus tôt aujourd'hui.
+  const inCategory = (sessions ?? []).filter(
+    (session) => session.category === category && !isSessionFinished(session, now),
+  );
   // La « prochaine session » reste la plus proche dans le temps, quel que soit le tri.
   const nextId = inCategory[0]?.id;
   const visible = [...inCategory].sort((a, b) => {
