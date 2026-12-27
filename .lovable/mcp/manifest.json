@@ -148,7 +148,7 @@
               "type": "integer",
               "minimum": -9007199254740991,
               "maximum": 9007199254740991,
-              "description": "Maximum number of players (2-30)."
+              "description": "Maximum number of players (2-50)."
             },
             "whatsapp_url": {
               "description": "Optional WhatsApp group link.",

@@ -23,4 +23,37 @@ test.describe("Création de session", () => {
     await page.goto("/");
     await expect(page.getByText(created.title)).toBeVisible();
   });
+
+  test("le nombre de joueurs est limité de 2 à 50, avec un message clair", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/session/nouvelle", { waitUntil: "networkidle" });
+    await page.getByLabel("Lieu").fill("Gymnase E2E");
+    // On referme l'autocomplétion IA pour ne pas masquer le bouton d'envoi.
+    await page.getByRole("heading", { name: /Nouvelle session/i }).click();
+
+    const input = page.getByLabel("Nombre maximal de joueurs");
+    const message = () =>
+      input.evaluate((el) => {
+        const field = el as HTMLInputElement;
+        return field.checkValidity() ? "" : field.validationMessage;
+      });
+
+    for (const [value, expected] of [
+      ["2", ""],
+      ["50", ""],
+      ["1", "Au moins 2 joueurs."],
+      ["51", "50 joueurs maximum."],
+    ] as const) {
+      await input.fill(value);
+      await expect.poll(message, `${value} joueurs`).toBe(expected);
+    }
+
+    // 51 joueurs : l'envoi est bloqué, on reste sur le formulaire.
+    await page.getByRole("button", { name: /Créer la session/i }).click();
+    await expect(page).toHaveURL(/\/session\/nouvelle$/);
+
+    // Choisir un terrain remet une valeur suggérée, donc valide.
+    await page.getByRole("button", { name: "TOUT-TERRAIN" }).click();
+    await expect.poll(message).toBe("");
+  });
 });

@@ -1,7 +1,7 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { jsonResult, notAuthenticated, supabaseForUser, toolError } from "../supabase";
-import { ValidationError, sessionInputSchema, validate } from "../../validation";
+import { SESSION_PLAYERS, ValidationError, sessionInputSchema, validate } from "../../validation";
 
 export default defineTool({
   name: "create_session",
@@ -17,7 +17,10 @@ export default defineTool({
     location: z.string().describe("Gym, playground or address."),
     category: z.enum(["interieur", "exterieur", "tournoi"]).describe("Session category."),
     court: z.enum(["demi", "plein"]).describe("Half court or full court."),
-    max_players: z.number().int().describe("Maximum number of players (2-30)."),
+    max_players: z
+      .number()
+      .int()
+      .describe(`Maximum number of players (${SESSION_PLAYERS.min}-${SESSION_PLAYERS.max}).`),
     whatsapp_url: z.string().optional().describe("Optional WhatsApp group link."),
   },
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },

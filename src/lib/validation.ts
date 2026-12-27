@@ -68,6 +68,18 @@ export const inviteCodeSchema = z
 
 export const uuidSchema = z.string().uuid("Identifiant invalide.");
 
+/**
+ * Bornes du nombre de joueurs d'une session. Source unique côté application ;
+ * à garder égales à la contrainte SQL `game_sessions_capacity_range`.
+ */
+export const SESSION_PLAYERS = { min: 2, max: 50 } as const;
+
+export const maxPlayersSchema = z
+  .number("Nombre de joueurs invalide.")
+  .int("Nombre de joueurs invalide.")
+  .min(SESSION_PLAYERS.min, `Au moins ${SESSION_PLAYERS.min} joueurs.`)
+  .max(SESSION_PLAYERS.max, `${SESSION_PLAYERS.max} joueurs maximum.`);
+
 export const sessionInputSchema = z
   .object({
     title: trimmed(80, "Titre").nullable().or(z.literal("").transform(() => null)),
@@ -77,11 +89,7 @@ export const sessionInputSchema = z
     location: trimmed(160, "Lieu").min(2, "Indique un lieu."),
     category: z.enum(["interieur", "exterieur", "tournoi"]),
     court: z.enum(["demi", "plein"]),
-    max_players: z
-      .number()
-      .int("Nombre de joueurs invalide.")
-      .min(2, "Au moins 2 joueurs.")
-      .max(50, "50 joueurs maximum."),
+    max_players: maxPlayersSchema,
     whatsapp_url: whatsappUrlSchema.nullable().or(z.literal("").transform(() => null)),
   })
   .refine((v) => v.end_time > v.start_time, {

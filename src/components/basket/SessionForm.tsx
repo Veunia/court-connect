@@ -13,6 +13,7 @@ import { geocodePlace, reverseGeocodePoint } from "@/lib/maps.functions";
 import { SpotMapPicker } from "@/components/basket/SpotMapPicker";
 import { todayISO } from "@/lib/fr";
 import { cn } from "@/lib/utils";
+import { maxPlayersSchema, SESSION_PLAYERS } from "@/lib/validation";
 
 type Props = {
   initial?: Partial<SessionInput>;
@@ -35,6 +36,7 @@ export function SessionForm({ initial, submitLabel, pending, onSubmit }: Props) 
   const [maxPlayers, setMaxPlayers] = useState(
     initial?.max_players ?? COURT_THRESHOLDS.demi.suggested,
   );
+  const maxPlayersRef = useRef<HTMLInputElement>(null);
   const [whatsapp, setWhatsapp] = useState(initial?.whatsapp_url ?? "");
   const [error, setError] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -63,6 +65,14 @@ export function SessionForm({ initial, submitLabel, pending, onSubmit }: Props) 
   const [placeQuery, setPlaceQuery] = useState("");
   const [autocompleteOpen, setAutocompleteOpen] = useState(false);
   const pickedRef = useRef<string | null>(null);
+
+  // Le navigateur bloque l'envoi avec notre message, identique à celui du serveur.
+  useEffect(() => {
+    const result = maxPlayersSchema.safeParse(maxPlayers);
+    maxPlayersRef.current?.setCustomValidity(
+      result.success ? "" : (result.error.issues[0]?.message ?? ""),
+    );
+  }, [maxPlayers]);
 
   useEffect(() => {
     const value = location.trim();
@@ -147,7 +157,7 @@ export function SessionForm({ initial, submitLabel, pending, onSubmit }: Props) 
       location: location.trim(),
       category,
       court,
-      max_players: Math.max(1, Number(maxPlayers) || 1),
+      max_players: maxPlayers,
       whatsapp_url: whatsappValue || null,
     });
   }
@@ -365,15 +375,17 @@ export function SessionForm({ initial, submitLabel, pending, onSubmit }: Props) 
           <Label htmlFor="max">Nombre maximal de joueurs</Label>
           <Input
             id="max"
+            ref={maxPlayersRef}
             type="number"
-            min={1}
-            max={40}
+            min={SESSION_PLAYERS.min}
+            max={SESSION_PLAYERS.max}
             value={maxPlayers}
             onChange={(e) => setMaxPlayers(Number(e.target.value))}
             required
           />
           <p className="text-xs text-muted-foreground">
-            Suggestion : 12 joueurs en demi-terrain, 20 en tout-terrain.
+            De {SESSION_PLAYERS.min} à {SESSION_PLAYERS.max} joueurs. Suggestion : 12 joueurs en
+            demi-terrain, 20 en tout-terrain.
           </p>
         </div>
 
