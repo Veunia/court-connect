@@ -99,7 +99,6 @@ function ProfilePage() {
       if (!user) throw new Error("Non connecté");
       await upsertProfile({
         id: user.id,
-        email: user.email ?? null,
         full_name: name.trim() || null,
         position,
         avatar_url: avatarUrl.trim() || null,

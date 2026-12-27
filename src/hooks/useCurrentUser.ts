@@ -39,7 +39,6 @@ export function useProfile(user: User | null) {
       if (existing) return existing;
       await upsertProfile({
         id: user.id,
-        email: user.email ?? null,
         full_name: (user.user_metadata?.["full_name"] as string | undefined) ?? user.email?.split("@")[0] ?? null,
       });
       return fetchProfile(user.id);
